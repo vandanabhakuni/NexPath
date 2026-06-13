@@ -1,0 +1,197 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - displayName: string (optional)
+    //   - email: string (required)
+    //   - photoURL: string (optional)
+    //   - targetRole: string (optional)
+    //   - skillLevel: string (optional, enum: Beginner, Intermediate, Advanced)
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: roadmaps
+    // Document ID: roadmapId
+    // Fields:
+    //   - userId: string (required)
+    //   - role: string (required)
+    //   - steps: list (required)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: companies
+    // Document ID: companyId
+    // Fields:
+    //   - companyName: string (required)
+    //   - interviewProcess: string (required)
+    //   - importantTopics: list (required)
+    //   - faqs: list (required)
+    //   - resources: list (required)
+    //
+    // Collection: resources
+    // Document ID: resourceId
+    // Fields:
+    //   - title: string (required)
+    //   - url: string (required)
+    //   - type: string (required, enum: video, article, practice)
+    //   - topic: string (required)
+    //   - difficulty: string (required)
+    //   - tags: list (required)
+    //
+    // Collection: mockTests
+    // Document ID: testId
+    // Fields:
+    //   - userId: string (required)
+    //   - testType: string (required)
+    //   - score: number (required)
+    //   - totalQuestions: number (required)
+    //   - weakAreas: list (required)
+    //   - completedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "nirmalbhakuni26@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+             data.uid is string && data.uid.size() > 0 &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             (!('skillLevel' in data) || data.skillLevel in ['Beginner', 'Intermediate', 'Advanced']);
+    }
+
+    function isValidRoadmap(data) {
+      return data.keys().hasAll(['userId', 'role', 'steps', 'createdAt']) &&
+             data.userId is string &&
+             data.role is string &&
+             data.steps is list &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidMockTest(data) {
+      return data.keys().hasAll(['userId', 'testType', 'score', 'totalQuestions', 'weakAreas', 'completedAt']) &&
+             data.userId is string &&
+             data.testType is string &&
+             data.score is number &&
+             data.totalQuestions is number &&
+             data.weakAreas is list &&
+             data.completedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (!('role' in request.resource.data) || request.resource.data.role == 'user');
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /roadmaps/{roadmapId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId && isValidRoadmap(request.resource.data);
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.userId && isValidRoadmap(request.resource.data);
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    match /mockTests/{testId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId && isValidMockTest(request.resource.data);
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.userId && isValidMockTest(request.resource.data);
+    }
+
+    match /posts/{postId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.authorId;
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.authorId || 
+        isAdmin() || 
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']) && 
+         request.resource.data.likes == resource.data.likes + 1)
+      );
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.authorId || isAdmin());
+
+      match /comments/{commentId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && request.auth.uid == request.resource.data.authorId;
+        allow delete: if isAuthenticated() && (request.auth.uid == resource.data.authorId || isAdmin());
+      }
+    }
+
+    match /achievements/{achievementId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin(); // Only system/admin can grant achievements
+    }
+
+    match /companies/{companyId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /resources/{resourceId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /friendRequests/{requestId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.fromId || request.auth.uid == resource.data.toId);
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.fromId;
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.toId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.fromId || request.auth.uid == resource.data.toId);
+    }
+
+    match /friendships/{friendshipId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.userIds;
+      allow create: if isAuthenticated() && request.auth.uid in request.resource.data.userIds;
+      allow delete: if isAuthenticated() && request.auth.uid in resource.data.userIds;
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.senderId || 
+        request.auth.uid in resource.data.chatId.split('_')
+      );
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.senderId &&
+        exists(/databases/$(database)/documents/friendships/$(request.resource.data.chatId));
+      allow update: if isAuthenticated() && 
+        request.auth.uid in resource.data.chatId.split('_') &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
+    match /chatStates/{chatId} {
+      allow read: if isAuthenticated() && request.auth.uid in chatId.split('_');
+      allow write: if isAuthenticated() && request.auth.uid in chatId.split('_');
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow create: if isAuthenticated(); // Allow users to create notifications for others (e.g. friend request)
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.userId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and career preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "skillLevel": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "points": { "type": "number" },
+        "level": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Roadmap": {
+      "title": "Roadmap",
+      "description": "Personalized career roadmap",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "description": { "type": "string" },
+              "duration": { "type": "string" },
+              "status": { "type": "string", "enum": ["pending", "in-progress", "completed"] },
+              "subtasks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": { "type": "string" },
+                    "completed": { "type": "boolean" }
+                  }
+                }
+              },
+              "resources": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "CompanyPrep": {
+      "title": "CompanyPrep",
+      "description": "Interview preparation for specific companies",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string" },
+        "interviewProcess": { "type": "string" },
+        "importantTopics": { "type": "array", "items": { "type": "string" } },
+        "faqs": { "type": "array", "items": { "type": "object" } },
+        "resources": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "Resource": {
+      "title": "Resource",
+      "description": "Curated educational resource",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "type": { "type": "string", "enum": ["video", "article", "practice"] },
+        "topic": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "MockTest": {
+      "title": "MockTest",
+      "description": "User performance in mock tests",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "testType": { "type": "string" },
+        "score": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "weakAreas": { "type": "array", "items": { "type": "string" } },
+        "completedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Community forum post",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "likes": { "type": "number" }
+      }
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Forum post comment",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "User earned badge or achievement",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "badgeId": { "type": "string" },
+        "title": { "type": "string" },
+        "earnedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Request to connect with another user",
+      "type": "object",
+      "properties": {
+        "fromId": { "type": "string" },
+        "fromName": { "type": "string" },
+        "fromPhoto": { "type": "string" },
+        "toId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Established connection between two users",
+      "type": "object",
+      "properties": {
+        "userIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PrivateMessage": {
+      "title": "PrivateMessage",
+      "description": "Direct message between friends",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "text": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ChatState": {
+      "title": "ChatState",
+      "description": "Real-time state of a chat (e.g. typing indicators)",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "typing": { "type": "object" }
+      }
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User notification for social events",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["friend_request", "request_accepted", "new_message"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "read": { "type": "boolean" },
+        "data": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/roadmaps/{roadmapId}": { "schema": "Roadmap", "description": "User roadmaps" },
+    "/companies/{companyId}": { "schema": "CompanyPrep", "description": "Company specific prep" },
+    "/resources/{resourceId}": { "schema": "Resource", "description": "Global resources" },
+    "/mockTests/{testId}": { "schema": "MockTest", "description": "User test results" },
+    "/posts/{postId}": { "schema": "Post", "description": "Forum posts" },
+    "/posts/{postId}/comments/{commentId}": { "schema": "Comment", "description": "Post comments" },
+    "/achievements/{achievementId}": { "schema": "Achievement", "description": "User achievements" },
+    "/friendRequests/{requestId}": { "schema": "FriendRequest", "description": "Pending friend requests" },
+    "/friendships/{friendshipId}": { "schema": "Friendship", "description": "Established friendships" },
+    "/messages/{messageId}": { "schema": "PrivateMessage", "description": "Private messages" },
+    "/chatStates/{chatId}": { "schema": "ChatState", "description": "Real-time chat states" },
+    "/notifications/{notificationId}": { "schema": "Notification", "description": "User notifications" }
+  }
+}
